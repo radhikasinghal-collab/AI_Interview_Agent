@@ -5,6 +5,13 @@ target-version = "py310"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "W"]
 
+[tool.ruff.lint.per-file-ignores]
+# Document-generation scripts hold long prose strings that read worse when wrapped.
+"tools/*.py" = ["E501"]
+
+[tool.ruff.format]
+exclude = ["tools/*.py"]
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]

@@ -17,6 +17,7 @@ uvicorn app.main:app --reload
 
 Then open <http://127.0.0.1:8000/> for the interview UI, or
 <http://127.0.0.1:8000/docs> for the OpenAPI console.
+Step-by-step instructions (incl. Windows and troubleshooting): [`docs/LOCAL_SETUP.md`](docs/LOCAL_SETUP.md).
 
 ```bash
 pytest -q          # 19 tests, no network access required

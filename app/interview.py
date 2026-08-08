@@ -109,7 +109,7 @@ class InterviewSession:
     def days_covered(self) -> list[int]:
         """Days the candidate has already been asked about, answered or not."""
         days = {assessment.day for assessment in self.assessments}
-        asked_slot = self.current_slot
+        asked_slot = None if self.done else self.current_slot
         if asked_slot is not None and self.pending_question:
             days.add(asked_slot.day)
         return sorted(days)
@@ -176,13 +176,26 @@ def _best_per_day(assessments: list[Assessment], reverse: bool) -> list[Assessme
 _FOLLOWUP_TEMPLATES = (
     "Let's stay on {subject} a moment. Walk me through the concrete mechanics of "
     '"{objective}" in your own implementation — what did you actually run?',
-    "Still on {subject}: what breaks first if the input volume grows tenfold, and "
-    "how would you detect it before a user does?",
+    "Still on {subject}: using {tool}, what breaks first as the input volume grows "
+    "tenfold, and how would you detect it before a user does?",
+)
+
+# Used when the candidate said nothing usable: rebuild from first principles instead of
+# probing an implementation they just told us they do not have.
+_RECOVERY_TEMPLATES = (
+    "That's fair — let's build it up from scratch instead. In plain terms, what is "
+    "{subject} for, and where would {tool} fit in?",
+    "No problem. If you had to pick {subject} up next week, what would you try first to "
+    '"{objective}", and how would you know it worked?',
 )
 
 
 def _heuristic_question(
-    slot: TopicSlot, candidate_name: str, is_followup: bool, followup_index: int = 0
+    slot: TopicSlot,
+    candidate_name: str,
+    is_followup: bool,
+    followup_index: int = 0,
+    verdict: str = "",
 ) -> str:
     subject = slot.title
     objective = (
@@ -190,13 +203,14 @@ def _heuristic_question(
     )
     tool = slot.tools[0] if slot.tools else "the tools you used"
     if is_followup:
-        template = _FOLLOWUP_TEMPLATES[followup_index % len(_FOLLOWUP_TEMPLATES)]
-        return template.format(subject=subject, objective=objective.lower())
+        templates = _RECOVERY_TEMPLATES if verdict == "missing" else _FOLLOWUP_TEMPLATES
+        template = templates[followup_index % len(templates)]
+        return template.format(subject=subject, objective=objective.lower(), tool=tool)
     if slot.focus == STRENGTH:
         return (
             f"On day {slot.day} you worked through {subject}. Describe what you built "
-            f"and the single design decision you'd defend hardest — especially around "
-            f"{objective.lower()}."
+            f"and the single design decision you'd defend hardest — especially the part "
+            f"where you had to {objective.lower()}."
         )
     if slot.focus == STRUGGLE:
         return (
@@ -305,6 +319,7 @@ class InterviewEngine:
                 name,
                 is_followup=followup,
                 followup_index=max(session.followups_used - 1, 0),
+                verdict=outcome["verdict"],
             )
         session.pending_question = reply
         session.questions_asked += 1

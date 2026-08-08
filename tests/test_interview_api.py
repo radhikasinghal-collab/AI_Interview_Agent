@@ -77,6 +77,23 @@ def test_full_interview_meets_coverage_requirements(client: TestClient) -> None:
         assert all(isinstance(item, str) and item for item in feedback[key])
 
 
+def test_finished_progress_matches_coverage(client: TestClient) -> None:
+    body = _start(client, "s-days", get_candidates()[0])
+    while not body["done"]:
+        body = _reply(client, "s-days", "I don't know.")
+
+    covered = [item["day"] for item in body["coverage"]]
+    assert body["progress"]["daysCovered"] == covered
+    assert "currentDay" not in body["progress"]
+    assert "currentTopic" not in body["progress"]
+
+
+def test_recovery_followup_does_not_assume_an_implementation(client: TestClient) -> None:
+    body = _start(client, "s-recovery", get_candidates()[0])
+    body = _reply(client, "s-recovery", "I don't know.")
+    assert "what did you actually run" not in body["reply"]
+
+
 def test_sessions_are_isolated(client: TestClient) -> None:
     first, second = get_candidates()[0], get_candidates()[5]
     _start(client, "s-a", first)

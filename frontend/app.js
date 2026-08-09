@@ -95,7 +95,8 @@ function renderFeedback(feedback) {
 function setBusy(state, done = false) {
   busy = state;
   els.send.disabled = state || done || !sessionId;
-  els.message.disabled = state || done || !sessionId;
+  // left editable while a turn is in flight so keystrokes are never dropped
+  els.message.disabled = done || !sessionId;
   els.start.disabled = state;
   els.start.textContent = state ? "…" : sessionId ? "Restart interview" : "Start interview";
 }
@@ -129,7 +130,11 @@ async function startInterview() {
 async function sendAnswer(event) {
   event.preventDefault();
   const text = els.message.value.trim();
-  if (!text || !sessionId || busy) return;
+  if (!sessionId || busy) return;
+  if (!text) {
+    els.message.value = "";
+    return;
+  }
   bubble("user", text);
   els.message.value = "";
   setBusy(true);

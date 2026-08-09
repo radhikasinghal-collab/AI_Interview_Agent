@@ -59,6 +59,7 @@ def _resolve_candidate(payload: InterviewRequest) -> dict:
 
 def _to_response(session: InterviewSession) -> InterviewResponse:
     feedback = Feedback(**session.feedback) if session.done and session.feedback else None
+    current = None if session.done else session.current_slot
     return InterviewResponse(
         reply=session.pending_question,
         done=session.done,
@@ -66,8 +67,8 @@ def _to_response(session: InterviewSession) -> InterviewResponse:
             questionsAsked=session.questions_asked,
             questionsPlanned=len(session.plan),
             daysCovered=session.days_covered,
-            currentDay=session.current_slot.day if session.current_slot else None,
-            currentTopic=session.current_slot.title if session.current_slot else None,
+            currentDay=current.day if current else None,
+            currentTopic=current.title if current else None,
         ),
         coverage=[TopicCoverage(**item) for item in session.coverage()],
         feedback=feedback,
